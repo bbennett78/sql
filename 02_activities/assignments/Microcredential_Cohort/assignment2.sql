@@ -49,7 +49,7 @@ Filter the visits to dates before April 29, 2022. */
 SELECT
     customer_id,
     market_date,
-    ROW_NUMBER() OVER (
+    DENSE_RANK() OVER (
 	    PARTITION BY customer_id
     	ORDER BY market_date
     ) AS visit_number
@@ -88,9 +88,12 @@ You can make this a running count by including an ORDER BY in the window functio
 Filter the visits to dates before April 29, 2022. */
 --QUERY 4
 
-SELECT *,
+SELECT
+    customer_id,
+    product_id,
+    market_date,
     COUNT(*) OVER (
-        PARTITION BY customer_id
+        PARTITION BY customer_id, product_id
     ) AS purchase_count
 FROM customer_purchases
 WHERE market_date < '2022-04-29';
@@ -111,11 +114,14 @@ Remove any trailing or leading whitespaces. Don't just use a case statement for 
 Hint: you might need to use INSTR(product_name,'-') to find the hyphens. INSTR will help split the column. */
 --QUERY 5
 
-SELECT 
+SELECT
     product_name,
-    TRIM(SUBSTR(product_name, INSTR(product_name, '-') + 1)) AS description
-FROM product
-WHERE INSTR(product_name, '-') > 0;
+    CASE
+        WHEN INSTR(product_name, '-') > 0
+        THEN TRIM(SUBSTR(product_name, INSTR(product_name, '-') + 1))
+        ELSE NULL
+    END AS description
+FROM product;
 
 --END QUERY
 
@@ -297,6 +303,8 @@ Finally, make sure you have a WHERE statement to update the right row,
 	you'll need to use product_units.product_id to refer to the correct row within the product_units table. 
 When you have all of these components, you can run the update statement. */
 --QUERY 12
+ALTER TABLE product_units
+ADD current_quantity INT;
 
 UPDATE product_units
 SET current_quantity = COALESCE(
